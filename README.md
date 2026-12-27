@@ -85,12 +85,11 @@ origin for this project.
 ### Connect from Codex
 
 Set `RANJAN_HEALTH_ACCESS_KEY` in the environment where Codex runs to the same
-value as Vercel’s `HEALTH_ACCESS_KEY`, then add this to `~/.codex/config.toml`
-(replace the host with this project’s Vercel domain):
+value as Vercel’s `HEALTH_ACCESS_KEY`, then add this to `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.ranjan_health]
-url = "https://YOUR-PROJECT.vercel.app/api/ranjan-health-mcp"
+url = "https://portfolio-liard-iota.vercel.app/api/ranjan-health-mcp"
 bearer_token_env_var = "RANJAN_HEALTH_ACCESS_KEY"
 ```
 
