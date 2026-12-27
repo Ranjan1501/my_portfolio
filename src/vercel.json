@@ -6,9 +6,6 @@
     "NODE_OPTIONS": "--openssl-legacy-provider"
   },
   "rewrites": [
-    {
-      "source": "/ranjan-health-metrics",
-      "destination": "/index.html"
-    }
+    { "source": "/ranjan-health-metrics", "destination": "/index.html" }
   ]
 }

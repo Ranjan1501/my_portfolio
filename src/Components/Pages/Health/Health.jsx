@@ -15,7 +15,7 @@ const sleepText = (m) => `${Math.floor(m / 60)}h ${m % 60}m`;
 
 export default function HealthDashboard() {
     const [days, setDays] = useState(null);
-    const [error, setError] = useState(false);
+    const [error, setError] = useState('');
     const [pick, setPick] = useState(13);
 
     const [passcode, setPasscode] = useState('');
@@ -35,12 +35,12 @@ export default function HealthDashboard() {
 
     useEffect(() => {
         if (!key) return;
-        setError(false);
+        setError('');
         fetch('/api/ranjan-health-metrics', { headers: { 'x-health-key': key } })
             .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
             .then((j) => {
                 setDays(j.days);
-                setError(false);
+                setError('');
                 setUpdated(new Date().toLocaleTimeString('en-IN', { timeStyle: 'short' }));
                 try { localStorage.setItem('healthKey', key); } catch { }
             })
@@ -50,7 +50,11 @@ export default function HealthDashboard() {
                     setKey('');
                     setDays(null);
                 }
-                setError(true);
+                setError(
+          status === 404 ? 'The passcode was rejected (404).'
+            : typeof status === 'number' ? `The server failed (${status}). Check the Vercel logs.`
+            : `The browser could not complete the request: ${status && status.message}`
+        );
             });
     }, [key, tick]);
 
@@ -60,12 +64,12 @@ export default function HealthDashboard() {
         <section className="hd" id="health">
             <h2>My health</h2>
             {!days && (
-                <form onSubmit={(e) => { e.preventDefault(); setError(false); setKey(passcode); }}>
+                <form onSubmit={(e) => { e.preventDefault(); setError(''); setKey(passcode.trim().replace(/^["']|["']$/g, '')); setTick((t) => t + 1); }}>
                     <label>Passcode <input type="password" value={passcode} onChange={(e) => setPasscode(e.target.value)} /></label>
                     <input type="submit" value="Show my data" />
                 </form>
             )}
-            {error && <p>{days ? 'Refresh failed. Showing the last data loaded.' : 'Couldn’t load the data. Check the passcode and try again.'}</p>}
+            {error && <p>{days ? 'Refresh failed. ' : ''}{error}</p>}
             {key && !error && !days && <p>Loading health data…</p>}
             {d && (
                 <>
