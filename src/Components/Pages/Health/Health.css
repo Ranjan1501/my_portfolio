@@ -16,3 +16,22 @@
 .hd .chart button:focus-visible{outline:2px solid #fff}
 .hd .chart button[aria-pressed=true]{color:#fff;background:#232b36}
 .hd i{width:60%;border-radius:3px;background:#7aa7ff}
+.hd .health-chat{max-width:760px;margin:48px auto 24px;padding:20px;background:#121922;border:1px solid #263442;border-radius:16px;text-align:left}
+.hd .health-chat-heading h3{margin:0;font-size:20px}
+.hd .health-chat-heading p,.hd .health-chat-source{font-size:12px;line-height:1.5}
+.hd .health-chat-log{height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:12px 2px}
+.hd .health-chat-message{max-width:88%;padding:10px 14px;border-radius:14px;background:#1c2733}
+.hd .health-chat-message.user{align-self:flex-end;background:#203d50}
+.hd .health-chat-message span{font-size:11px;font-weight:700;color:#91b5ca}
+.hd .health-chat-message p{margin:4px 0 0;color:#f2f5f7;line-height:1.5;white-space:pre-wrap}
+.hd .health-chat-suggestions{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.hd .health-chat-suggestions button{border:1px solid #34485a;border-radius:18px;padding:7px 11px;background:#17222d;color:#dbe9f1;font-size:12px;cursor:pointer}
+.hd .health-chat button:hover{border-color:#7aa7ff}
+.hd .health-chat button:focus-visible,.hd .health-chat input:focus-visible{outline:2px solid #7aa7ff;outline-offset:2px}
+.hd .health-chat-form{display:flex;gap:8px;margin:0}
+.hd .health-chat-form input{min-width:0;flex:1;padding:11px 12px;border:1px solid #34485a;border-radius:9px;background:#0d1117;color:#f2f5f7}
+.hd .health-chat-form button{padding:0 18px;border:0;border-radius:9px;background:#35d6a4;color:#07130f;font-weight:700;cursor:pointer}
+.hd .health-chat-form button:disabled{opacity:.5;cursor:not-allowed}
+.hd .health-chat-source{margin:10px 0 0}
+.hd .health-chat-source a{color:#9dc2ff}
+@media(max-width:520px){.hd .health-chat{padding:14px}.hd .health-chat-log{height:320px}.hd .health-chat-message{max-width:95%}.hd .health-chat-form button{padding:0 14px}}

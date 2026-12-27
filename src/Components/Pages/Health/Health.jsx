@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import HealthChat from './HealthChat';
 import './Health.css';
 
 
@@ -112,6 +113,7 @@ export default function HealthDashboard() {
                             </button>
                         ))}
                     </div>
+                    <HealthChat days={days} />
                 </>
             )}
         </section>

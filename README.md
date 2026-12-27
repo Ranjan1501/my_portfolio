@@ -109,3 +109,9 @@ It does not report food intake, so it cannot tell whether calories or protein
 consumed are adequate. Personal nutrition targets also need inputs such as
 bodyweight, goals, and dietary preferences. Calories from the provider are
 energy burned, not calories eaten.
+
+The private dashboard also includes a small local question panel for common
+activity, sleep, recovery, and food-data questions. It uses fixed rules against
+the metrics already loaded in the browser. It does not send questions or
+metrics to an AI model, and it cannot handle open-ended conversation. For
+general Indian meal guidance it links to ICMR–NIN's Dietary Guidelines.
