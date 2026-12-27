@@ -1,7 +1,9 @@
 // Private endpoint: GET /api/ranjan-health-metrics with an x-health-key header.
 // The repo is public, so the passcode (HEALTH_ACCESS_KEY) lives only in Vercel.
 const { createHash, timingSafeEqual } = require('crypto');
-const hash = (v) => createHash('sha256').update(String(v)).digest();
+// Ignore spaces or quotes pasted around the passcode, on either side
+const clean = (v) => String(v || '').trim().replace(/^["']+|["']+$/g, '').trim();
+const hash = (v) => createHash('sha256').update(clean(v)).digest();
 const API = 'https://health.googleapis.com/v4/users/me/dataTypes';
 
 async function accessToken() {
@@ -26,7 +28,7 @@ const key = ({ year, month, day }) =>
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('X-Robots-Tag', 'noindex');
-  const expected = process.env.HEALTH_ACCESS_KEY;
+  const expected = clean(process.env.HEALTH_ACCESS_KEY);
   if (!expected || !timingSafeEqual(hash(req.headers['x-health-key']), hash(expected))) {
     return res.status(404).json({ error: 'Not found' });
   }
