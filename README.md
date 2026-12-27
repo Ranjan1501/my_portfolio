@@ -68,3 +68,45 @@ This section has moved here: [https://facebook.github.io/create-react-app/docs/d
 ### `npm run build` fails to minify
 
 This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+
+## Private health MCP server
+
+The Vercel function at `/api/ranjan-health-mcp` exposes one read-only MCP tool,
+`get_health_metrics`. It returns daily Google Health measurements for up to the
+last 14 days by calling the existing protected `/api/ranjan-health-metrics`
+endpoint. It does not call an AI model or require an OpenAI API key.
+
+The MCP endpoint uses the same `HEALTH_ACCESS_KEY` configured for the existing
+health dashboard. Keep that value in Vercel and in the MCP client’s secret
+configuration; do not put it in source control. If Vercel cannot supply its
+own deployment URL at runtime, set `HEALTH_API_BASE_URL` to the deployed HTTPS
+origin for this project.
+
+### Connect from Codex
+
+Set `RANJAN_HEALTH_ACCESS_KEY` in the environment where Codex runs to the same
+value as Vercel’s `HEALTH_ACCESS_KEY`, then add this to `~/.codex/config.toml`
+(replace the host with this project’s Vercel domain):
+
+```toml
+[mcp_servers.ranjan_health]
+url = "https://YOUR-PROJECT.vercel.app/api/ranjan-health-mcp"
+bearer_token_env_var = "RANJAN_HEALTH_ACCESS_KEY"
+```
+
+Restart Codex and check that `get_health_metrics` is available. The MCP
+endpoint can also be used by other Streamable HTTP clients that support a
+Bearer token.
+
+ChatGPT’s custom MCP connections currently require an eligible Business or
+Enterprise/Edu workspace. Its supported authentication options depend on the
+connection flow; this endpoint expects a fixed Bearer token, so use it with
+Codex unless your ChatGPT connection setup explicitly supports API-key/Bearer
+authentication. A ChatGPT connection that requires OAuth would need an OAuth
+authorization layer in front of this endpoint.
+
+The tool exposes activity, sleep, heart-rate, and available recovery metrics.
+It does not report food intake, so it cannot tell whether calories or protein
+consumed are adequate. Personal nutrition targets also need inputs such as
+bodyweight, goals, and dietary preferences. Calories from the provider are
+energy burned, not calories eaten.
