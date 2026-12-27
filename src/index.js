@@ -3,8 +3,14 @@ import ReactDOM from "react-dom";
 import "./index.css";
 import App from "./App";
 import reportWebVitals from "./reportWebVitals";
+import HealthDashboard from "./Components/Pages/Health/Health";
+const isPrivate = window.location.pathname === "/ranjan-health-metrics";
 
-ReactDOM.render(<App />, document.getElementById("root"));
+ReactDOM.render(
+  isPrivate ? <HealthDashboard /> : <App />,
+  document.getElementById("root")
+);
+
 
 // If you want to start measuring performance in your app, pass a function
 // to log results (for example: reportWebVitals(console.log))

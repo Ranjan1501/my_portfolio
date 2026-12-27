@@ -1,0 +1,18 @@
+.hd{min-height:100vh;box-sizing:border-box;background:#0d1117;color:#f2f5f7;padding:32px max(16px,calc(50% - 400px));font-family:system-ui,sans-serif;text-align:center}
+.hd h2{margin:0;font-size:24px}
+.hd p{color:#8d9aa8;margin:8px 0}
+.hd form{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:24px 0}
+.hd .rings{display:flex;justify-content:center;gap:4%;margin:28px 0}
+.hd .ring{width:30%;max-width:200px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) var(--p),#232b36 0)}
+.hd .ring div{width:84%;height:84%;border-radius:50%;background:#0d1117;display:flex;flex-direction:column;justify-content:center}
+.hd .ring b{font-size:clamp(16px,4.5vw,32px)}
+.hd small{color:#8d9aa8;font-size:12px}
+.hd dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 24px}
+.hd dl div{background:#171e27;border-radius:12px;padding:14px 4px}
+.hd dt{color:#8d9aa8;font-size:12px;font-weight:400}
+.hd dd{margin:4px 0 0;font-size:18px;font-weight:700}
+.hd .chart{display:grid;grid-template-columns:repeat(14,1fr);gap:4px}
+.hd .chart button{all:unset;cursor:pointer;height:110px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:11px;color:#8d9aa8;border-radius:6px}
+.hd .chart button:focus-visible{outline:2px solid #fff}
+.hd .chart button[aria-pressed=true]{color:#fff;background:#232b36}
+.hd i{width:60%;border-radius:3px;background:#7aa7ff}
