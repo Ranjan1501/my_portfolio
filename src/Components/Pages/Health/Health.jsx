@@ -1,101 +1,90 @@
-import { useEffect, useState } from 'react';
-import './Health.css';
+// Private endpoint: GET /api/ranjan-health-metrics with an x-health-key header.
+// The repo is public, so the passcode (HEALTH_ACCESS_KEY) lives only in Vercel.
+const { createHash, timingSafeEqual } = require('crypto');
+// Ignore spaces or quotes pasted around the passcode, on either side
+const clean = (v) => String(v || '').trim().replace(/^["']+|["']+$/g, '').trim();
+const hash = (v) => createHash('sha256').update(clean(v)).digest();
+const API = 'https://health.googleapis.com/v4/users/me/dataTypes';
 
-
-function Ring({ label, value, ratio, color, goal }) {
-    return (
-        <div className="ring" style={{ '--c': color, '--p': `${Math.min(ratio || 0, 1) * 100}%` }}>
-            <div><b>{value}</b><small>{label}</small><small>{goal}</small></div>
-        </div>
-    );
+async function accessToken() {
+  const r = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    body: new URLSearchParams({
+      client_id: process.env.GOOGLE_CLIENT_ID,
+      client_secret: process.env.GOOGLE_CLIENT_SECRET,
+      refresh_token: process.env.GOOGLE_REFRESH_TOKEN,
+      grant_type: 'refresh_token',
+    }),
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(`token: ${j.error}`);
+  return j.access_token;
 }
 
-const fmt = (v, f) => (v == null ? 'No data' : f(v));
-const sleepText = (m) => `${Math.floor(m / 60)}h ${m % 60}m`;
+const civil = (d) => ({ date: { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() } });
+const key = ({ year, month, day }) =>
+  `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
-export default function HealthDashboard() {
-    const [days, setDays] = useState(null);
-    const [error, setError] = useState('');
-    const [pick, setPick] = useState(13);
+module.exports = async (req, res) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('X-Robots-Tag', 'noindex');
+  const expected = clean(process.env.HEALTH_ACCESS_KEY);
+  if (!expected || !timingSafeEqual(hash(req.headers['x-health-key']), hash(expected))) {
+    return res.status(404).json({ error: 'Not found' });
+  }
+  try {
+    const auth = { Authorization: `Bearer ${await accessToken()}` };
+    // "Today" in India, held as a UTC date
+    const today = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }));
+    const shift = (n) => new Date(today.getTime() + n * 86400000);
+    const days = {};
+    for (let i = -13; i <= 0; i++) {
+      const date = shift(i).toISOString().slice(0, 10);
+      days[date] = { date };
+    }
 
-    const [passcode, setPasscode] = useState('');
-    const [key, setKey] = useState(() => {
-        try { return localStorage.getItem('healthKey') || ''; } catch { return ''; }
-    });
+    const call = async (url, options) => {
+      const r = await fetch(url, options);
+      if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+      return r.json();
+    };
 
-    const [tick, setTick] = useState(0);
-    const [updated, setUpdated] = useState('');
+    const rollup = async (type, field, prop, name) => {
+      const j = await call(`${API}/${type}/dataPoints:dailyRollUp`, {
+        method: 'POST',
+        headers: { ...auth, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ range: { start: civil(shift(-13)), end: civil(shift(1)) }, windowSizeDays: 1 }),
+      });
+      for (const p of j.rollupDataPoints || []) {
+        const day = days[key(p.civilStartTime.date)];
+        if (day && p[field]?.[prop] != null) day[name] = Number(p[field][prop]);
+      }
+    };
 
-    useEffect(() => {
-        const refresh = () => { if (!document.hidden) setTick((t) => t + 1); };
-        const id = setInterval(refresh, 5 * 60 * 1000);
-        document.addEventListener('visibilitychange', refresh);
-        return () => { clearInterval(id); document.removeEventListener('visibilitychange', refresh); };
-    }, []);
+    const sleep = async () => {
+      const filter = `sleep.interval.civil_end_time >= "${shift(-13).toISOString().slice(0, 10)}"`;
+      const j = await call(`${API}/sleep/dataPoints?pageSize=25&filter=${encodeURIComponent(filter)}`, { headers: auth });
+      for (const { sleep: s } of j.dataPoints || []) {
+        const end = new Date(s.interval.endTime).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        const mins = Number(s.summary?.minutesAsleep || 0);
+        if (days[end]) days[end].sleepMin = (days[end].sleepMin || 0) + mins;
+      }
+    };
 
-    useEffect(() => {
-        if (!key) return;
-        setError('');
-        fetch('/api/ranjan-health-metrics', { headers: { 'x-health-key': key } })
-            .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-            .then((j) => {
-                setDays(j.days);
-                setError('');
-                setUpdated(new Date().toLocaleTimeString('en-IN', { timeStyle: 'short' }));
-                try { localStorage.setItem('healthKey', key); } catch { }
-            })
-            .catch((status) => {
-                if (status === 404) {
-                    try { localStorage.removeItem('healthKey'); } catch { }
-                    setKey('');
-                    setDays(null);
-                }
-                setError(
-          status === 404 ? 'The passcode was rejected (404).'
-            : typeof status === 'number' ? `The server failed (${status}). Check the Vercel logs.`
-            : `The browser could not complete the request: ${status && status.message}`
-        );
-            });
-    }, [key, tick]);
+    // One failing metric should not blank the whole page
+    const results = await Promise.allSettled([
+      rollup('steps', 'steps', 'countSum', 'steps'),
+      rollup('distance', 'distance', 'millimetersSum', 'distanceMm'),
+      rollup('total-calories', 'totalCalories', 'kcalSum', 'kcal'),
+      rollup('heart-rate', 'heartRate', 'beatsPerMinuteAvg', 'bpm'),
+      sleep(),
+    ]);
+    results.filter((r) => r.status === 'rejected').forEach((r) => console.error(r.reason.message));
+    if (results.every((r) => r.status === 'rejected')) throw new Error('all metrics failed');
 
-    const d = days?.[pick];
-
-    return (
-        <section className="hd" id="health">
-            <h2>My health</h2>
-            {!days && (
-                <form onSubmit={(e) => { e.preventDefault(); setError(''); setKey(passcode.trim().replace(/^["']|["']$/g, '')); setTick((t) => t + 1); }}>
-                    <label>Passcode <input type="password" value={passcode} onChange={(e) => setPasscode(e.target.value)} /></label>
-                    <input type="submit" value="Show my data" />
-                </form>
-            )}
-            {error && <p>{days ? 'Refresh failed. ' : ''}{error}</p>}
-            {key && !error && !days && <p>Loading health data…</p>}
-            {d && (
-                <>
-                    <p>{new Date(d.date).toLocaleDateString('en-IN', { dateStyle: 'full', timeZone: 'UTC' })}</p>
-                    <div className="rings">
-                        <Ring label="Sleep" goal="of 8h" color="#7aa7ff" ratio={d.sleepMin / 480} value={fmt(d.sleepMin, sleepText)} />
-                        <Ring label="Steps" goal="of 10,000" color="#35d6a4" ratio={d.steps / 10000} value={fmt(d.steps, (v) => v.toLocaleString('en-IN'))} />
-                        <Ring label="Energy" goal="of 2,500 kcal" color="#ffb454" ratio={d.kcal / 2500} value={fmt(d.kcal, (v) => Math.round(v))} />
-                    </div>
-                    <dl>
-                        <div><dt>Average heart rate</dt><dd>{fmt(d.bpm, (v) => `${Math.round(v)} bpm`)}</dd></div>
-                        <div><dt>Distance</dt><dd>{fmt(d.distanceMm, (v) => `${(v / 1e6).toFixed(1)} km`)}</dd></div>
-                        <div><dt>Updated</dt><dd>{updated}</dd></div>
-                    </dl>
-                    <p>Sleep, last 14 days</p>
-                    <div className="chart">
-                        {days.map((x, i) => (
-                            <button key={x.date} aria-pressed={i === pick} onClick={() => setPick(i)}
-                                aria-label={`${x.date}: ${x.sleepMin ?? 'no'} minutes of sleep`}>
-                                <i style={{ height: `${Math.min((x.sleepMin || 0) / 600, 1) * 80}px` }} />
-                                {Number(x.date.slice(8))}
-                            </button>
-                        ))}
-                    </div>
-                </>
-            )}
-        </section>
-    );
-}
+    res.status(200).json({ days: Object.values(days) });
+  } catch (e) {
+    console.error(e.message);
+    res.status(502).json({ error: 'Health data is unavailable' });
+  }
+};
