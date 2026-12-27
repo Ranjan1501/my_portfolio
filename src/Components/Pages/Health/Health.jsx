@@ -19,9 +19,8 @@ export default function HealthDashboard() {
     const [pick, setPick] = useState(13);
 
     const [passcode, setPasscode] = useState('');
-    const [key, setKey] = useState(() => {
-        try { return localStorage.getItem('healthKey') || ''; } catch { return ''; }
-    });
+    // Keep the passcode in memory only; don't auto-submit a stale saved key.
+    const [key, setKey] = useState('');
 
     const [tick, setTick] = useState(0);
     const [updated, setUpdated] = useState('');
@@ -36,22 +35,21 @@ export default function HealthDashboard() {
     useEffect(() => {
         if (!key) return;
         setError('');
-        fetch('/api/ranjan-health-metrics', { headers: { 'x-health-key': key } })
+        fetch('/api/ranjan-health-metrics', { cache: 'no-store', headers: { 'x-health-key': key } })
             .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
             .then((j) => {
                 setDays(j.days);
                 setError('');
                 setUpdated(new Date().toLocaleTimeString('en-IN', { timeStyle: 'short' }));
-                try { localStorage.setItem('healthKey', key); } catch { }
             })
             .catch((status) => {
-                if (status === 404) {
-                    try { localStorage.removeItem('healthKey'); } catch { }
+                if (status === 401) {
                     setKey('');
                     setDays(null);
                 }
                 setError(
-          status === 404 ? 'The passcode was rejected (404).'
+          status === 401 ? 'The passcode was rejected.'
+            : status === 404 ? 'The health endpoint was not found (404). Check the deployed API route.'
             : typeof status === 'number' ? `The server failed (${status}). Check the Vercel logs.`
             : `The browser could not complete the request: ${status && status.message}`
         );

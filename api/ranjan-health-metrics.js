@@ -30,7 +30,7 @@ module.exports = async (req, res) => {
   res.setHeader('X-Robots-Tag', 'noindex');
   const expected = clean(process.env.HEALTH_ACCESS_KEY);
   if (!expected || !timingSafeEqual(hash(req.headers['x-health-key']), hash(expected))) {
-    return res.status(404).json({ error: 'Not found' });
+    return res.status(401).json({ error: 'Unauthorized' });
   }
   try {
     const auth = { Authorization: `Bearer ${await accessToken()}` };
